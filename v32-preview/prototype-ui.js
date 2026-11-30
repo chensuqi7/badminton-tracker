@@ -250,6 +250,9 @@ function other(){
   if(sub==='邀请')return back('邀请球友')+card('<h2>邀请制使用</h2>'+cap('每位球友拥有独立账号、课时和账单。')+btn('邀请与账号管理','invite','primary wide'));
   if(sub==='备份')return back('数据备份与恢复')+card('<h2>保护你的运动记录</h2>'+btn('立即备份','backup','primary wide'))+
     card(setting('download','导出 JSON','backup')+setting('download','导出消费 CSV','export')+setting('cloud','恢复备份','restore'));
+  if(!cloud.enabled&&['同步','账号'].includes(sub))return back(sub==='同步'?'数据同步':'账号与安全')+
+    card('<h2>预览账本</h2>'+cap('试用记录保存在此浏览器。正式账号登录与同步请使用正式版。')+
+      '<a href="../" class="link">前往正式版登录 ›</a>');
   if(sub==='同步')return back('数据同步')+card(`<h2 class="green">${esc(syncLabel())}</h2><div class="line"></div>${cap('待同步 '+info.pending+' 条')}${info.error?cap(info.error):''}${btn(info.account?'立即同步':'个人账号登录',info.account?'sync':'account','primary wide')}`)+card(setting('settings','同步与离线设置','syncSettings'));
   return back('账号与安全')+card(item('user',info.account?.email||'尚未登录','个人账号','›','account')+setting('lock','账号管理','account'));
 }

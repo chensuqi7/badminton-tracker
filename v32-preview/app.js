@@ -475,7 +475,12 @@ async function importHistory(local,owner){
   await persist(next,'历史数据已加入待同步队列');$('editor').close();return true;
 }
 function cloudSettings(target){
-  if(!cloud?.enabled)return;
+  if(!cloud?.enabled){
+    const link=node('a','前往正式版登录','link');
+    link.href='../';
+    target.append(node('p','预览版使用独立账本，试用记录保存在此浏览器。正式账号登录与同步请使用正式版。','hint'),link);
+    return;
+  }
   const info=cloud.status(), tools=node('div',undefined,'actions');
   target.append(node('p',info.account?.email||'尚未登录','hint'));
   target.append(node('p','最后同步 '+(info.last?new Date(info.last).toLocaleString():'—')+' · 待同步记录 '+info.pending,'hint'));
