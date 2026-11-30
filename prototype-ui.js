@@ -2,7 +2,7 @@
 
 window.PrototypeUI = (() => {
 const icons={home:'M3 10l9-7 9 7v10h-6v-7H9v7H3z',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18',wallet:'M3 5h18v15H3zM3 9h18m-6 5h6',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a8 8 0 0 1 16 0v2',check:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0m5 0 3 3 5-6',racket:'M12 13 3 22M12 13C3 4 17-3 21 4s-4 15-9 9M10 5l8 8m-9-4 7-6',shuttle:'M5 3l16 7-10 8-7-4zM5 3l3 13m5-9-3 10m-6-3-2 4a4 4 0 0 0 7 4l2-4',shirt:'M8 3l-5 3-2 5 5 2v8h12v-8l5-2-2-5-5-3c0 5-8 5-8 0z',string:'M3 12a9 7 0 1 0 18 0 9 7 0 0 0-18 0m3 0a6 4 0 1 0 12 0 6 4 0 0 0-12 0',box:'M3 5h18v16H3zM3 9h18m-11 0v5h4V9',more:'M5 12h1m5 0h1m5 0h1',cloud:'M6 18a5 5 0 1 1 1-10 6 6 0 0 1 11-1 5.5 5.5 0 0 1 0 11zM9 12l2 2 4-4',bag:'M5 6h14v15H5zM9 6V4h6v2M5 13h14',ticket:'M3 5h18v14H3zM15 5v14',clipboard:'M5 5h14v16H5zM9 3h6v4H9zM8 13l3 3 5-6',chart:'M4 3v18h17M8 16v-5m5 5V7m5 9V4',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',lock:'M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4',people:'M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6',settings:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1z'};
-let tab='首页', sub='', mode='日历', period='月度', month='', day='', gearId=null, half=null;
+let tab='首页', sub='', mode='日历', period='月度', month='', homeMonth='', day='', gearId=null, half=null;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ico=name=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]||icons.more}"/></svg>`;
 const ci=['shuttle','shirt','racket','box','string','more'];
@@ -55,17 +55,34 @@ function home(){
     `<div class="g2" style="margin-bottom:13px">${btn(ico('check')+' '+'完成训练','train','primary',!readable||quickBusy)}${btn(ico('racket')+' 日常打球','casual','secondary',!readable||quickBusy)}</div>`+
     grid2(card(metric('本月运动天数',Life.dayTypes(monthRows).size,'天')+cap('培训 '+monthRows.filter(r=>r.type==='training').length+' 次 · 日常 '+monthRows.filter(r=>r.type==='casual').length+' 次')),
       card(metric('本月羽球开销',money(gross-refunds))+btn('查看消费分析 →','tab:开销','link')))+
-    card(`<div class="row" style="margin-bottom:12px"><h2>运动轨迹</h2><span class="tiny">最近12周</span></div>${heat(L.shift(now,-83),84,activities)}${legend}`)+
+    homeCalendar(now, activities)+
     card(`<div class="g4">${[['wallet','记一笔','expense'],['ticket','购买课时','purchase'],['clipboard','课时对账','sub:对账'],['bag','我的球包','sub:球包']].map(([i,t,a])=>btn(`<span class="icbg">${ico(i)}</span>${t}`,a,'quick')).join('')}</div>`);
 }
-function calendar(){
-  const first=month+'-01', rows=activityRows().filter(r=>r.date.startsWith(month)), flags=Life.dayTypes(rows), cells=[];
+function calendarGrid(displayMonth, flags, selected, dateAction, today){
+  const first=displayMonth+'-01', cells=[];
   for(let i=0;i<L.weekday(first);i++)cells.push('<span></span>');
-  for(let date=first;date.startsWith(month);date=L.shift(date,1)){
+  for(let date=first;date.startsWith(displayMonth);date=L.shift(date,1)){
     const kind=flags.get(date)||0;
-    cells.push(btn(Number(date.slice(8))+`<span class="dots">${kind&1?'<i class="dot" style="background:#00a779"></i>':''}${kind&2?'<i class="dot" style="background:#0087b5"></i>':''}</span>`,'day:'+date,'day'+(day===date?' chosen':'')));
+    const label=monthLabel(displayMonth)+Number(date.slice(8))+'日'+
+      (date===today?'，今天':'')+(kind&1?'，培训':'')+(kind&2?'，日常打球':'');
+    const dots=`<span class="dots">${kind&1?'<i class="dot" style="background:#00a779"></i>':''}${kind&2?'<i class="dot" style="background:#0087b5"></i>':''}</span>`;
+    cells.push(`<button type="button" class="day${selected===date?' chosen':''}" data-a="${dateAction}:${date}" aria-label="${label}"${date===today?' aria-current="date"':''}${today&&date>today?' disabled':''}>${Number(date.slice(8))}${dots}</button>`);
   }
-  return card(`<div class="row" style="margin-bottom:18px">${btn('‹','prev')}<h2>${monthLabel(month)}</h2>${btn('›','next')}</div><div class="calendar">${[...'一二三四五六日'].map(x=>`<span class="tiny">${x}</span>`).join('')}${cells.join('')}</div>${legend}`)+
+  return `<div class="calendar">${[...'一二三四五六日'].map(x=>`<span class="tiny">${x}</span>`).join('')}${cells.join('')}</div>`;
+}
+function homeCalendar(today, rows){
+  const currentMonth=today.slice(0,7), displayMonth=homeMonth||currentMonth;
+  return card(`<h2>运动轨迹</h2><div class="row calendar-month">
+    <button type="button" class="plain" data-a="homePrev" aria-label="上个月">‹</button>
+    <strong aria-live="polite">${monthLabel(displayMonth)}</strong>
+    <button type="button" class="plain" data-a="homeNext" aria-label="下个月"${displayMonth>=currentMonth?' disabled':''}>›</button>
+    </div>${calendarGrid(displayMonth,Life.dayTypes(rows),today,'date',today)}
+    <div class="row">${legend}${displayMonth!==currentMonth?btn('回到本月','homeToday','link'):''}</div>
+    <div class="tiny">点选日期查看记录或补记</div>`);
+}
+function calendar(){
+  const rows=activityRows().filter(r=>r.date.startsWith(month)), flags=Life.dayTypes(rows);
+  return card(`<div class="row" style="margin-bottom:18px">${btn('‹','prev')}<h2>${monthLabel(month)}</h2>${btn('›','next')}</div>${calendarGrid(month,flags,day,'day')}${legend}`)+
     card(`<div class="g3"><div>${metric('运动天数',flags.size,'天')}</div><div>${metric('培训',rows.filter(x=>x.type==='training').length,'次')}</div><div>${metric('日常',rows.filter(x=>x.type==='casual').length,'次')}</div></div>`)+
     card(`<div class="row"><h2>${Number(month.slice(5))}月${Number(day.slice(8))}日</h2>${btn('+ 补记','activity','link')}</div>${rows.filter(x=>x.date===day).map(r=>item('racket',titleFor(r),r.date,'›',action('activityEdit',r.id))).join('')||cap('当天暂无运动记录')}`);
 }
@@ -191,6 +208,15 @@ function handle(event){
     case 'mode':mode=id;break;
     case 'period':period=id;break;
     case 'annual':tab='开销';period='年度';sub='';reset=true;break;
+    case 'homeToday':homeMonth='';break;
+    case 'homePrev':case 'homeNext':{
+      const currentMonth=L.today().slice(0,7);
+      const displayed=homeMonth||currentMonth;
+      if(kind==='homeNext'&&displayed>=currentMonth)return;
+      const adjacent=kind==='homePrev'?L.shift(displayed+'-01',-1):L.shift(displayed+'-01',32);
+      homeMonth=adjacent.slice(0,7);
+      break;
+    }
     case 'prev':case 'next':setMonth((kind==='prev'?-1:1)*(tab==='开销'&&period==='年度'?12:1));break;
     case 'yearPrev':case 'yearNext':setMonth(kind==='yearPrev'?-12:12);half=null;break;
     case 'half':half=half===null?0:half===0?1:null;break;

@@ -128,3 +128,19 @@ body{background:var(--bg)}
 #prototype .heat-empty{display:flex;align-items:center;gap:10px;margin:15px 0;padding:10px 12px;background:var(--bg);border-radius:12px}
 #prototype .heat-empty .icbg{width:32px;height:32px;border-radius:9px}
 #prototype .heat-empty .icon{width:17px;height:17px}
+
+#prototype .calendar-month{margin:6px 0 10px}
+#prototype .calendar-month button{min-width:44px;font-size:22px}
+#prototype .calendar .day:disabled{opacity:.35}
+
+#editor .day-record-list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+#editor .day-record{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 12px;border:1px solid #dce8e9;border-inline-start:3px solid var(--blue);border-radius:10px;background:var(--bg);color:var(--ink);text-align:left}
+#editor .day-record.training{border-inline-start-color:#00a779}
+#editor .day-record-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+#editor .day-record-copy small,#editor .day-record-empty{color:var(--muted);font-size:13px}
+#editor .day-record-empty{margin:10px 0 0;padding:14px;background:var(--bg);border-radius:10px}
+#editor .day-record-edit{flex-shrink:0;color:var(--blue);font-size:13px}
+#editor .sheet .day-record-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0;padding-top:14px;border-top:1px solid #dce8e9}
+
+#editor .sheet .delete-record{display:block;margin:14px 0 0;min-height:44px;padding:8px 12px;border:1px solid #ecd1cf;border-radius:10px;background:#fff6f5;color:#a3332d;font-size:14px;font-weight:600}
+#editor .sheet .delete-record:active{background:#fbe5e2}

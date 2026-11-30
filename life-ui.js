@@ -41,7 +41,7 @@ const LifeUI = (() => {
     return {next,id,amount};
   }
   function removeEntry(container,name,row){
-    container.append(button('删除记录',()=>safe(async()=>{
+    const control=button('删除记录',()=>safe(async()=>{
       if(name==='equipment'&&Life.all(state,'stringings').some(x=>x.equipmentId===row.id)){
         throw Error('这件装备有穿线历史，请将状态改为已退役或已出售，以保留历史。');
       }
@@ -50,19 +50,19 @@ const LifeUI = (() => {
       if(row.expenseId&&confirm('这笔关联支出也是错误录入，需要一并撤销吗？'))
         next=L.change(next,'expenses',row.expenseId,null,{deferValidation:true});
       await save(next,'已删除记录');$('editor').close();
-    })));
+    }));
+    control.className='delete-record';
+    container.append(control);
   }
   function activityEditor(row,selected=L.today()){
     const target=promptEditor(row?'编辑日常打球':'补记日常打球');
     dateField(row?.date??selected);
-    field('时长（分钟，可选）','minutes',row?.minutes,{type:'number',min:1,max:1440});
-    field('地点（可选）','place',row?.place,{maxlength:120});
     noteField(row?.note);
     expenseFields(row,'打球费用');
     if(row)removeEntry(target,'activities',row);
     submit(async form=>{
       const {next,id}=resolveExpense(state,row,form,'打球费用','日常打球');
-      await save(Life.change(next,'activities',{id:row?.id,date:form.date,minutes:form.minutes?Number(form.minutes):null,place:form.place,note:form.note,expenseId:id}),'日常打球已保存');
+      await save(Life.change(next,'activities',{id:row?.id,date:form.date,minutes:row?.minutes??null,place:row?.place??'',note:form.note,expenseId:id}),'日常打球已保存');
     });
   }
   function equipmentEditor(row){
@@ -144,12 +144,32 @@ const LifeUI = (() => {
     });
   }
   function dayDetails(date,rows){
-    const target=promptEditor(date+' 运动记录');$('save-editor').hidden=true;
+    const [year,month,dayOfMonth]=date.split('-').map(Number);
+    const target=promptEditor(`${year}年${month}月${dayOfMonth}日`);$('save-editor').hidden=true;
     const day=byDate(rows.filter(r=>r.date===date));
-    if(!day.length)target.append(node('p','当天没有运动记录。','hint'));
-    for(const row of day)target.append(button(row.type==='training'?L.kinds[row.kind]:'日常打球'+(row.place?' · '+row.place:''),
-      ()=>row.type==='training'?recordEditor(row.kind,state.records.find(r=>r.id===row.ledgerId)):activityEditor(row)));
-    const actions=node('div',undefined,'actions');
+    if(!day.length)target.append(node('p','当天暂无运动记录','day-record-empty'));
+    else{
+      const list=node('ul',undefined,'day-record-list');
+      for(const row of day){
+        const training=row.type==='training';
+        const title=training?L.kinds[row.kind]:'日常打球';
+        const details=(training?[`${row.qty} 节`,row.note]:
+          [row.place,row.minutes?`${row.minutes} 分钟`:'',row.note]).filter(Boolean);
+        const entry=button('',()=>training?
+          recordEditor(row.kind,state.records.find(r=>r.id===row.ledgerId)):activityEditor(row));
+        entry.className='day-record '+(training?'training':'casual');
+        const copy=node('span',undefined,'day-record-copy');
+        copy.append(node('strong',title));
+        if(details.length)copy.append(node('small',details.join(' · ')));
+        const edit=node('span','编辑','day-record-edit');
+        entry.append(copy,edit);
+        const item=node('li');
+        item.append(entry);
+        list.append(item);
+      }
+      target.append(list);
+    }
+    const actions=node('div',undefined,'actions day-record-actions');
     actions.append(button('补记培训',()=>recordEditor('lesson',null,false,date)),button('补记日常打球',()=>activityEditor(null,date)));
     target.append(actions);
   }
