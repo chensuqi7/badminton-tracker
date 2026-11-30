@@ -1,12 +1,12 @@
 'use strict';
 
 const Ledger = (() => {
-  const key = 'badminton-diary-v3';
-  const legacyKey = 'zy-personal-lessons-v1';
-  const backupKey = 'badminton-diary-v2-migration-backup';
+  const key = 'v32-preview:badminton-diary-v3';
+  const legacyKey = 'v32-preview:zy-personal-lessons-v1';
+  const backupKey = 'v32-preview:badminton-diary-v2-migration-backup';
   const categories = ['打球费用','球鞋服饰','球拍装备','羽球耗材','穿线维护','其他'];
   const categoryAliases = new Map([['培训费用','打球费用'],['场地费用','打球费用'],['其他费用','其他']]);
-  const categoryBackupKey = 'badminton-diary-v3-category-backup';
+  const categoryBackupKey = 'v32-preview:badminton-diary-v3-category-backup';
   const kinds = {lesson:'正常上课',makeup:'补课',gift:'赠送训练',credit:'赠送课时',purchase:'购课',refund:'退款退课',adjust:'余额调整',opening:'期初余额校准'};
   const base = 2200;
   const units = n => Math.round(n * 100);
