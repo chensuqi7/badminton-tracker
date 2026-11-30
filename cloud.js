@@ -127,7 +127,8 @@ window.DiaryCloud = (() => {
       const rows=Object.fromEntries(collections.map(name=>[name,new Map(state[name].map(row=>[row.id,row]))]));
       do{
         page=assertAccount(await rpc('diary_life_changes',{since:checkpoint.revision,...cursor}),id);
-        if(page.headRevision!==page.revision||page.revision<checkpoint.revision){
+        if(page.headRevision!==page.revision||page.revision<checkpoint.revision
+          ||page.openingHundredths!==state.openingHundredths){
           return pull(id);
         }
         state.settings=page.settings;

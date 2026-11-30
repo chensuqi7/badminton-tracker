@@ -72,6 +72,7 @@ function promptEditor(title){
   $('editor-fields').replaceChildren();
   $('close').textContent='取消';
   $('save-top').textContent='保存';
+  $('save-top').disabled=$('save-editor').disabled=false;
   $('editor-error').textContent='';
   $('save-editor').hidden=false;
   $('save-editor').textContent='确认保存';
@@ -103,11 +104,13 @@ function cents(value){
 const numeric={type:'number',step:'1',required:''};
 const yuan={type:'number',min:'0',step:'.01',inputmode:'decimal',max:'1000000000'};
 function remove(control,collection,r,question){
-  control.append(button('删除记录',async ()=>{
+  const action=button('删除记录',async ()=>{
     if(!confirm(question))return;
     try{await persist(L.change(state,collection,r.id,null),'已删除记录');$('editor').close()}
     catch(error){$('editor-error').textContent=error.message}
-  }));
+  });
+  action.className='delete-record';
+  control.append(action);
 }
 function recordEditor(kind,r,onlyOpening=false,selected=L.today()){
   if(r&&Life.all(state,'reconciliations').some(row=>row.adjustmentId===r.id)){
@@ -165,19 +168,138 @@ function expenseEditor(r){
   });
   categories.setAttribute('role','group');categories.setAttribute('aria-label','消费分类');
   categories.append(...controls);target.append(groupTitle,categories);
-  field('消费项目','item',r?.item,{required:'',maxlength:'100'});
-  field('备注','note',r?.note,{maxlength:'300'});
+  const title=r?WechatBill.title(r):'';
+  field('消费项目','item',title.slice(0,100),{required:'',maxlength:'100'});
+  field('备注','note',r&&title===r.item?r.note:'',{maxlength:'300'});
   field('来源','source',r?.source??'manual',{options:[['manual','普通支出'],['historical-training','历史培训补录']]});
   target.append(node('p','历史培训补录归入打球费用，课时余额保持原样。','hint'));
+  const linked=r&&Life.collections.some(name=>Life.all(state,name).some(x=>x.expenseId===r.id));
+  if(WechatBill.imported(r)&&!linked){
+    checkboxField(target,'同时记录为日常打球','casual');
+  }
   if(r){
-    const linked=Life.collections.some(name=>Life.all(state,name).some(x=>x.expenseId===r.id));
     if(linked)target.append(node('p','这笔消费已有业务关联。请在对应业务中解除关联后删除。','hint'));
     else remove(target,'expenses',r,'确认删除这笔消费？');
   }
   submit(form=>{
-    return persist(L.change(state,'expenses',r?.id,{date:form.date,category:form.source==='historical-training'?L.categories[0]:form.category,
+    const category=form.source==='historical-training'?L.categories[0]:form.category;
+    const next=L.change(state,'expenses',r?.id,{date:form.date,category,
       item:form.item.trim(),cents:cents(form.amount),note:form.note.trim(),source:form.source,businessId:null,
-      ...(r?.refundCents===undefined?{}:{refundCents:r.refundCents,refundDate:r.refundDate})}),'消费已保存');
+      ...(r?.refundCents===undefined?{}:{refundCents:r.refundCents,refundDate:r.refundDate})});
+    return persist(form.casual?linkWechatActivity(next,r.id):next,'消费已保存');
+  });
+}
+function checkboxField(target,text,name){
+  const label=node('label',undefined,'wechat-bill-row');
+  const check=node('input');
+  check.type='checkbox';check.name=name;
+  label.append(check,node('span',text));target.append(label);
+  return check;
+}
+function linkWechatActivity(ledger,id){
+  const expense=ledger.expenses.find(row=>row.id===id);
+  if(expense.category!==L.categories[0])throw Error('记录日常打球时，请选择「打球费用」。');
+  if(Life.collections.some(name=>Life.all(ledger,name).some(row=>row.expenseId===id)))
+    throw Error('这笔消费已有业务关联。');
+  return Life.change(ledger,'activities',{date:expense.date,place:'',minutes:null,note:expense.item,expenseId:id});
+}
+function wechatImportEditor(){
+  const accountId=cloud?.status().account?.id;
+  const target=promptEditor('导入微信账单');
+  const file=field('微信支付账单（Excel 或 CSV）','file','',{type:'file',accept:'.xlsx,.xls,.csv'});
+  field('所选交易的分类','category',L.categories[0],{options:L.categories.map(c=>[c,c])});
+  checkboxField(target,'同时记录为日常打球','casual');
+  const search=field('搜索日期、交易对方或商品','search','',{type:'search'});
+  const hint=node('p','请选择「用于个人对账」下载的 Excel 账单。如果收到压缩包，请先解压。','hint');
+  const summary=node('p','', 'hint');
+  summary.setAttribute('role','status');
+  const list=node('div',undefined,'wechat-bill-list');
+  target.append(hint,summary);
+  const selectAll=checkboxField(target,'全选搜索结果','selectAll');
+  target.append(list);
+  $('save-top').textContent='导入';
+  $('save-editor').textContent='确认导入';
+
+  let entries=[], selected=new Set(), loadVersion=0, saving=false;
+  const current=()=>file.isConnected&&$('editor').open&&cloud?.status().account?.id===accountId;
+  const imported=()=>new Set(state.expenses.map(row=>row.id));
+  const matching=()=>{
+    const needle=search.value.trim().toLowerCase();
+    return entries.filter(row=>[row.date,row.party,row.product].join(' ').toLowerCase().includes(needle));
+  };
+  function updateSummary(){
+    const chosen=entries.filter(row=>selected.has(row.id));
+    const matches=matching();
+    const checked=matches.filter(row=>selected.has(row.id)).length;
+    selectAll.disabled=!matches.length;
+    selectAll.checked=matches.length>0&&checked===matches.length;
+    selectAll.indeterminate=checked>0&&checked<matches.length;
+    $('save-editor').disabled=$('save-top').disabled=saving||!chosen.length;
+    summary.textContent=entries.length
+      ? '可导入 '+entries.length+' 笔 · 已选 '+chosen.length+' 笔 · '+money(chosen.reduce((n,row)=>n+row.cents,0))
+      : '暂无可选交易';
+  }
+  function renderRows(){
+    const visible=matching();
+    list.replaceChildren();
+    for(const row of visible.slice(0,200)){
+      const label=node('label',undefined,'wechat-bill-row');
+      const check=node('input');
+      check.type='checkbox';check.checked=selected.has(row.id);
+      check.onchange=()=>{
+        if(check.checked)selected.add(row.id);else selected.delete(row.id);
+        updateSummary();
+      };
+      label.append(check,node('span',row.date+' · '+WechatBill.fields(row).item+' · '+money(row.cents)));
+      list.append(label);
+    }
+    if(visible.length>200)list.append(node('p','仅显示前 200 笔，请缩小搜索范围。','hint'));
+    else if(entries.length&&!visible.length)list.append(node('p','没有匹配的交易。','hint'));
+  }
+  search.oninput=()=>{renderRows();updateSummary()};
+  selectAll.onchange=()=>{
+    for(const row of matching()){
+      if(selectAll.checked)selected.add(row.id);else selected.delete(row.id);
+    }
+    renderRows();updateSummary();
+  };
+  file.onchange=async ()=>{
+    const version=++loadVersion;
+    entries=[];selected.clear();renderRows();updateSummary();
+    $('editor-error').textContent='';
+    const input=file.files[0];
+    if(!input)return;
+    try{
+      if(!/\.(xlsx?|csv)$/i.test(input.name))throw Error('请选择 Excel 或 CSV 账单。压缩包请先解压。');
+      const parsed=await WechatBill.parse(await input.arrayBuffer(),input.name);
+      if(!current()||version!==loadVersion)return;
+      const existing=imported();
+      entries=parsed.filter(row=>!existing.has(row.id)).sort((a,b)=>b.date.localeCompare(a.date));
+      hint.textContent='识别 '+parsed.length+' 笔成功支出，跳过 '+(parsed.length-entries.length)+' 笔已导入交易。购课付款请通过「购买课时」登记。';
+      renderRows();updateSummary();
+    }catch(error){
+      if(current()&&version===loadVersion)$('editor-error').textContent=error.message;
+    }
+  };
+  updateSummary();
+  submit(async form=>{
+    if(saving||!current())throw Error('表单或账号已变更，请重新打开导入。');
+    const existing=imported();
+    const chosen=entries.filter(row=>selected.has(row.id)&&!existing.has(row.id));
+    if(!chosen.length)throw Error('没有可导入的已选交易。');
+    saving=true;updateSummary();
+    try{
+      if(form.casual&&form.category!==L.categories[0])throw Error('记录日常打球时，请选择「打球费用」。');
+      const next=chosen.reduce((ledger,row)=>{
+        const updated=L.change(ledger,'expenses',null,{
+          date:row.date,category:form.category,...WechatBill.fields(row),
+          cents:row.cents,source:'manual',businessId:null
+        },{newId:row.id,deferValidation:true});
+        return form.casual?linkWechatActivity(updated,row.id):updated;
+      },state);
+      if(!L.valid(next))throw Error('所选交易未通过账本校验。');
+      await persist(next,'已导入 '+chosen.length+' 笔微信支出'+(form.casual?'并记录日常打球':''));
+    }finally{saving=false;if(current())updateSummary()}
   });
 }
 function refundEditor(expense){

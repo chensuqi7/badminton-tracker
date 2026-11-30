@@ -118,7 +118,7 @@ function sport(){
       }).join('')+item('ticket','期初余额','初始课时',L.opening(state)/100+' 节','opening')));
 }
 function expenseList(rows){
-  return rows.length?[...rows].sort((a,b)=>b.date.localeCompare(a.date)).map(row=>item(ci[L.categories.indexOf(row.category)],row.refundEntry?'退款 · '+row.item:row.item,row.date+' · '+row.category,money(row.cents),action(row.refundEntry?'refundEdit':'expenseEdit',row.id))).join(''):cap('暂无消费记录');
+  return rows.length?[...rows].sort((a,b)=>b.date.localeCompare(a.date)).map(row=>item(ci[L.categories.indexOf(row.category)],row.refundEntry?'退款 · '+WechatBill.title(row):WechatBill.title(row),row.date+' · '+row.category,money(row.cents),action(row.refundEntry?'refundEdit':'expenseEdit',row.id))).join(''):cap('暂无消费记录');
 }
 let exclude=false;
 function spending(){
@@ -141,7 +141,8 @@ function spending(){
     card(`<h2 style="margin-bottom:17px">消费构成</h2><div class="row"><div class="ring" style="background:${total?'conic-gradient('+slices.join(',')+')':'#e9f0f2'}"><div class="ringinner">${money(total)}<span class="tiny">合计支出</span></div></div><div style="flex:1;min-width:0">${L.categories.map((c,i)=>`<div class="row category-line"><span><i class="dot" style="background:${palette[i]}"></i>${c}</span><strong>${money(values[i])}</strong></div>`).join('')}</div></div>`)+
     card(`<div class="row"><h2>消费趋势</h2>${cap(period==='年度'?'全年':'近6个月')}</div><div class="chart" style="margin-top:16px">${series.map((v,i)=>`<div class="column" title="${money(v)}"><i style="height:${v/maximum*85+2}%;background:${months[i]===month?'#0087b5':'#79cdb6'}"></i><small>${Number(months[i].slice(5))}月</small></div>`).join('')}</div>`)+
     card(`<div class="row"><h2>最近账单</h2>${btn('全部 ›','period:账单','link')}</div>${expenseList([...rows,...refunds].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3))}`))+
-    btn('+ 记一笔开销','expense','primary wide');
+    btn('+ 记一笔开销','expense','primary wide')+
+    btn('导入微信账单','wechatImport','secondary wide');
 }
 function mine(){
   const info=cloud.status(), labels=info.account?.email||'尚未登录';
@@ -237,6 +238,7 @@ function handle(event){
     case 'opening':return recordEditor('opening',state.records.find(r=>r.kind==='opening'),true);
     case 'purchase':return recordEditor('purchase');
     case 'expense':return expenseEditor();
+    case 'wechatImport':return wechatImportEditor();
     case 'expenseEdit':if(payment())return L.isPurchaseExpense(payment())?recordEditor('purchase',state.records.find(r=>r.id===payment().businessId)):expenseEditor(payment());return;
     case 'refundEdit':if(payment())return refundEditor(payment());return;
     case 'reconcile':return LifeUI.reconcile();

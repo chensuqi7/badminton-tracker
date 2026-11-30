@@ -107,9 +107,9 @@ const Ledger = (() => {
   const expenses = s => [...s.expenses,...s.records.filter(r=>r.kind==='purchase'&&r.cents!==null).map(r=>({
     id:'purchase:'+r.id,date:r.date,category:categories[0],item:'购课',cents:r.cents,note:r.note,source:'purchase',businessId:r.id,createdAt:r.createdAt,updatedAt:r.updatedAt
   }))];
-  function change(state,collection,id,draft,{deferValidation=false}={}){
+  function change(state,collection,id,draft,{deferValidation=false,newId}={}){
     const list=state[collection], before=list.find(r=>r.id===id)||null, at=stamp();
-    const after=draft?{...draft,id:before?.id||uid(),createdAt:before?.createdAt||at,updatedAt:at}:null;
+    const after=draft?{...draft,id:before?.id||newId||uid(),createdAt:before?.createdAt||at,updatedAt:at}:null;
     if(!before&&!after)return state;
     const next={...state,[collection]:before?(after?list.map(r=>r.id===id?after:r):list.filter(r=>r.id!==id)):[...list,after],
       audit:[...state.audit,{at,collection,action:after?(before?'update':'create'):'delete',before,after}]};
