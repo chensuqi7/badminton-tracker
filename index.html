@@ -20,6 +20,17 @@
 <script defer src="./app.js"></script>
 </head>
 <body><main id="prototype"></main><dialog id="editor"><form id="editor-form" class="sheet"><div class="heading"><button id="close" type="button" class="link" aria-label="关闭">取消</button><h2 id="editor-title"></h2><button id="save-top" class="link" type="submit">保存</button></div><div id="editor-fields"></div><p id="editor-error" class="error" role="alert"></p><button id="save-editor" class="primary" type="submit">保存</button></form></dialog>
+<dialog id="day-sheet" aria-labelledby="day-sheet-title">
+  <div class="day-sheet-panel">
+    <div class="day-sheet-grip" aria-hidden="true"></div>
+    <header class="day-sheet-header">
+      <div><p id="day-sheet-date"></p><h2 id="day-sheet-title"></h2></div>
+      <button type="button" id="day-sheet-close" aria-label="关闭当日运动记录"></button>
+    </header>
+    <div id="day-sheet-body" class="day-sheet-body"></div>
+    <footer id="day-sheet-actions" class="day-record-actions"></footer>
+  </div>
+</dialog>
 <input id="import-file" type="file" accept=".json,application/json" hidden>
 </body>
 </html>

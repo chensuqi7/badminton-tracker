@@ -192,7 +192,8 @@ function expenseEditor(r){
 function checkboxField(target,text,name){
   const label=node('label',undefined,'wechat-bill-row');
   const check=node('input');
-  check.type='checkbox';check.name=name;
+  check.type='checkbox';
+  if(name)check.name=name;
   label.append(check,node('span',text));target.append(label);
   return check;
 }
@@ -207,8 +208,15 @@ function wechatImportEditor(){
   const accountId=cloud?.status().account?.id;
   const target=promptEditor('导入微信账单');
   const file=field('微信支付账单（Excel 或 CSV）','file','',{type:'file',accept:'.xlsx,.xls,.csv'});
-  field('所选交易的分类','category',L.categories[0],{options:L.categories.map(c=>[c,c])});
-  checkboxField(target,'同时记录为日常打球','casual');
+  const category=field('所选交易的分类','category',L.categories[0],{options:L.categories.map(c=>[c,c])});
+  const casual=checkboxField(target,'同时记录为日常打球','casual');
+  let linkActivity=true;
+  casual.checked=linkActivity;
+  casual.onchange=()=>{linkActivity=casual.checked};
+  category.onchange=()=>{
+    casual.disabled=category.value!==L.categories[0];
+    casual.checked=!casual.disabled&&linkActivity;
+  };
   const search=field('搜索日期、交易对方或商品','search','',{type:'search'});
   const hint=node('p','请选择「用于个人对账」下载的 Excel 账单。如果收到压缩包，请先解压。','hint');
   const summary=node('p','', 'hint');
@@ -243,15 +251,12 @@ function wechatImportEditor(){
     const visible=matching();
     list.replaceChildren();
     for(const row of visible.slice(0,200)){
-      const label=node('label',undefined,'wechat-bill-row');
-      const check=node('input');
-      check.type='checkbox';check.checked=selected.has(row.id);
+      const check=checkboxField(list,row.date+' · '+WechatBill.fields(row).item+' · '+money(row.cents));
+      check.checked=selected.has(row.id);
       check.onchange=()=>{
         if(check.checked)selected.add(row.id);else selected.delete(row.id);
         updateSummary();
       };
-      label.append(check,node('span',row.date+' · '+WechatBill.fields(row).item+' · '+money(row.cents)));
-      list.append(label);
     }
     if(visible.length>200)list.append(node('p','仅显示前 200 笔，请缩小搜索范围。','hint'));
     else if(entries.length&&!visible.length)list.append(node('p','没有匹配的交易。','hint'));
@@ -395,6 +400,7 @@ function refreshCloudStatus(){
     renderedAccount=id;lastQuick=null;quickNotice=null;uiMessage='';
     window.PrototypeUI.clearPrivateView();
     if($('editor').open)$('editor').close();
+    if($('day-sheet').open)$('day-sheet').close();
   }
   read();render();
 }

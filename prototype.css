@@ -133,21 +133,45 @@ body{background:var(--bg)}
 #prototype .calendar-month button{min-width:44px;font-size:22px}
 #prototype .calendar .day:disabled{opacity:.35}
 
-#editor .day-record-list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
-#editor .day-record{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 12px;border:1px solid #dce8e9;border-inline-start:3px solid var(--blue);border-radius:10px;background:var(--bg);color:var(--ink);text-align:left}
-#editor .day-record.training{border-inline-start-color:#00a779}
-#editor .day-record-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
-#editor .day-record-copy small,#editor .day-record-empty{color:var(--muted);font-size:13px}
-#editor .day-record-empty{margin:10px 0 0;padding:14px;background:var(--bg);border-radius:10px}
-#editor .day-record-edit{flex-shrink:0;color:var(--blue);font-size:13px}
-#editor .sheet .day-record-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0;padding-top:14px;border-top:1px solid #dce8e9}
+#day-sheet{--day-blue:#0087B5;--day-green:#00A779;--day-ink:#17333E;--day-muted:#71868D;position:fixed;inset:auto 0 0;width:min(100%,430px);max-width:100%;max-height:calc(94dvh - env(safe-area-inset-top));margin:0 auto;padding:0;border:0;border-radius:24px 24px 0 0;background:#fff;color:var(--day-ink)}
+#day-sheet::backdrop{background:#17333e42}
+.day-sheet-panel{display:flex;flex-direction:column;max-height:inherit;min-width:0;padding:12px 20px 0}
+.day-sheet-grip{flex:none;width:34px;height:4px;margin:0 auto 18px;border-radius:4px;background:#d9e3e5}
+.day-sheet-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+#day-sheet-date{margin:0 0 8px;color:var(--day-muted);font-size:12px}
+#day-sheet-title{margin:0;font-size:22px;font-weight:750;line-height:1.25}
+#day-sheet-close{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#edf2f3;color:var(--day-muted)}
+#day-sheet .icon{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.day-sheet-body{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.day-record-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 6px;border-radius:16px;background:#F5F8F8;text-align:center}
+.day-record-stats div{display:grid;gap:4px;padding:0 3px}
+.day-record-stats div+div{border-inline-start:1px solid #dce6e8}
+.day-record-stats strong{font-size:25px;line-height:1.1;font-weight:750}
+.day-record-stats .training strong{color:var(--day-green)}
+.day-record-stats .casual strong{color:var(--day-blue)}
+.day-record-stats span,.day-record-heading span,.day-record-copy small,.day-record-empty{color:var(--day-muted);font-size:12px}
+.day-record-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 8px}
+.day-record-heading h3{margin:0;font-size:15px;font-weight:700}
+.day-record-list{margin:0;padding:0;list-style:none}
+.day-record-list li+li{border-top:1px solid #e6eef0}
+.day-record{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 2px 10px 0;border:0;background:#fff;color:var(--day-ink);text-align:left}
+.day-record-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#E2F1FA;color:var(--day-blue)}
+.day-record.training .day-record-icon{background:#E7F5EF;color:var(--day-green)}
+.day-record-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.day-record-copy strong{font-size:14px}
+#day-sheet .day-record>.icon{width:16px;height:16px;color:var(--day-muted)}
+.day-record-empty{margin:0;padding:18px 0}
+.day-record-actions{display:grid;flex:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 0 max(16px,env(safe-area-inset-bottom));background:#fff}
+.day-record-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:6px;border:0;border-radius:13px;background:var(--day-blue);color:#fff;font-size:14px;font-weight:700}
+.day-record-actions button+button{background:#E7F5EF;color:#007a60}
+#editor .sheet .motion-field[hidden]{display:none}
 
 #editor .sheet .delete-record{display:block;margin:14px 0 0;min-height:44px;padding:8px 12px;border:1px solid #ecd1cf;border-radius:10px;background:#fff6f5;color:#a3332d;font-size:14px;font-weight:600}
 #editor .sheet .delete-record:active{background:#fbe5e2}
 
 .wechat-bill-list { max-height: 35vh; overflow: auto; }
-#editor-fields .wechat-bill-row { display: flex; align-items: flex-start; gap: .65rem; padding: .6rem 0; }
-#editor-fields .wechat-bill-row input { width: auto; flex: none; margin-top: .2rem; }
+#editor .sheet .wechat-bill-row { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .4rem 0; }
+#editor .sheet .wechat-bill-row input[type=checkbox] { width: 1rem; height: 1rem; min-height: 0; flex: none; margin: 0; padding: 0; }
 .wechat-bill-row span { overflow-wrap: anywhere; }
 
 #editor .expense-category-grid .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
