@@ -82,26 +82,6 @@ const SmartActivity = (() => {
       return Ledger.refunds(state,expense).reduce((sum,row)=>sum+row.cents,0)<=expense.cents;
     });
   }
-  async function workouts(json){
-    const rows=Array.isArray(json)?json:json?.workouts;
-    if(!Array.isArray(rows)||rows.length>300)throw Error('请选择含有 workouts 数组的 JSON，每次最多 300 条。');
-    const result=new Map();
-    for(const row of rows){
-      if(!row||!['badminton','羽毛球'].includes(row.type)||!Life.date(row.date)
-        ||row.source!=='apple-watch'||(row.externalId!=null&&(typeof row.externalId!=='string'||row.externalId.length>128)))
-        throw Error('仅接受来源明确的 Apple Watch 羽毛球记录。');
-      const id=row.externalId?.trim()?await hash('watch-',row.externalId.trim()):'watch-unkeyed-'+crypto.randomUUID();
-      const item={id,kind:'workout',date:row.date,source:'apple-watch',start:row.start??null,end:row.end??null,
-        minutes:row.minutes??null,energy:row.energy??null,status:'pending',targetId:null,targetType:null};
-      if(!valid([item]))throw Error('运动时间、时长或活动能量格式无效。');
-      result.set(id,item);
-    }
-    return [...result.values()];
-  }
-  async function hash(prefix,value){
-    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
-    return prefix+Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
-  }
   function gear(state,id,today){
     const item=equipment(state,id);
     const activities=all(state,'usage').filter(row=>row.equipmentId===id).flatMap(row=>{
@@ -135,5 +115,5 @@ const SmartActivity = (() => {
       minutes:activities.some(row=>row.minutes!==null)?activities.reduce((sum,row)=>sum+(row.minutes??0),0):null,
       month:activities.filter(row=>row.date.startsWith(today.slice(0,7))).length};
   }
-  return {tags,all,ref,matches,equipment,target,prune,change,remove,move,use,valid,validRefunds,workouts,gear};
+  return {tags,all,ref,matches,equipment,target,prune,change,remove,move,use,valid,validRefunds,gear};
 })();

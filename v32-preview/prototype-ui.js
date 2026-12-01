@@ -153,8 +153,7 @@ function mine(){
       setting('chart','年度消费分析','annual')+(info.account?.role==='owner'?setting('people','邀请球友','sub:邀请'):'')+
       setting('string','穿线记录','sub:穿线'))+
     card(setting('cloud','数据同步','sub:同步',syncLabel()+' ›')+setting('download','数据备份与恢复','sub:备份')+
-      setting('lock','账号与安全','sub:账号')+setting('settings','关于羽球日记','preferences','V3.2.0'))+
-    card(setting('calendar','Apple Watch 运动导入','sub:运动导入'));
+      setting('lock','账号与安全','sub:账号')+setting('settings','关于羽球日记','preferences','V3.2.0'));
 }
 function gearPage(){
   if(sub==='球包')return back('我的球包')+card(grid2(metric('装备数量',gear().length,'件'),metric('穿线记录',strings().length,'次')))+
@@ -201,13 +200,6 @@ function gearAnalytics(row){
       (data.current?grid2(value('当前使用天数',data.current.days+' 天'),value('当前使用次数',data.current.uses+' 次')):cap('暂无使用中的球线'))+
       (history||cap('暂无穿线历史'))+comparisons+(history?cap('评价为用户主观感受。'): ''));
 }
-function workoutPage(){
-  const status={pending:'待确认',ignored:'已忽略',linked:'已关联',created:'已导入'};
-  const rows=SmartActivity.all(state,'workout').sort((a,b)=>b.date.localeCompare(a.date));
-  return back('Apple Watch 运动导入')+card(cap('将羽毛球运动 JSON 导入待确认列表。确认时可关联已有运动或选择类型。')+
-    (SmartActivityUI.available()?btn('选择运动 JSON','workoutUpload','primary wide'):cap('云端运动导入待升级')))+
-    card('<h2>运动记录</h2>'+(rows.map(row=>item('racket',row.date,SmartActivityUI.details(row)||'羽毛球',status[row.status],action('workoutEdit',row.id))).join('')||cap('暂无导入记录')));
-}
 function gearPageFallback(){return back('我的球包')+card(cap('装备已删除或不存在'))}
 function stringList(rows){
   return rows.map(r=>item('string',r.model+([r.main,r.cross].filter(x=>x!==null).length?' · '+[r.main,r.cross].filter(x=>x!==null).join(' / ')+' lbs':''),r.date,r.cents===null?'—':money(r.cents),action('stringEdit',r.id))).join('')||cap('暂无穿线记录');
@@ -240,7 +232,6 @@ function other(){
   const info=cloud.status();
   if(sub==='对账')return recon(true);
   if(sub==='运动成本分析')return costPage();
-  if(sub==='运动导入')return workoutPage();
   if(sub==='分类规则')return back('分类规则')+card(
     (state.rules??[]).map(rule=>item('settings',rule.pattern,rule.category+' · '+(rule.enabled?'已启用':'已停用'),'›',action('ruleEdit',rule.id))).join('')
     ||cap('暂无个人分类规则'))+(rulesAvailable()?btn('新增规则','ruleEdit','primary wide'):card(cap('云端分类规则待升级')));
@@ -347,8 +338,6 @@ function handle(event){
     case 'usageEdit':if(SmartActivityUI.available())return SmartActivityUI.usageEditor(gearId);return;
     case 'racketDefault':if(SmartActivityUI.available())return SmartActivityUI.defaultEditor();return;
     case 'ratingEdit':if(SmartActivityUI.available())return SmartActivityUI.ratingEditor(id);return;
-    case 'workoutUpload':if(SmartActivityUI.available())return SmartActivityUI.importWorkouts();return;
-    case 'workoutEdit':if(SmartActivityUI.available())return SmartActivityUI.workoutEditor(id);return;
     case 'gearEdit':return LifeUI.equipmentEditor(gear().find(r=>r.id===id));
     case 'stringNew':return LifeUI.stringEditor(gear().find(r=>r.id===gearId));
     case 'stringEdit':{
