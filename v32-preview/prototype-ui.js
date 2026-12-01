@@ -52,7 +52,6 @@ function home(){
   const percent=typeof current==='number'&&opening>0?Math.max(0,Math.min(100,current/opening*100)):0;
   return head('羽球日记',btn(ico('cloud')+' '+syncLabel(),'sub:同步','secondary'))+
     card(`<div class="row">${cap('剩余培训课时')}<span class="pill">${current>5?'课时充足':'请核对课时'}</span></div><div class="big blue" style="margin:11px 0">${current} <small style="font-size:18px">节</small></div>${cap('预计还可训练 '+(readable?Math.max(0,Math.floor(current/Life.goal(state))):'—')+' 周')}<div class="bar"><i style="width:${percent}%"></i></div><div class="row">${cap('最近对账 · '+(last?.date||'尚未对账'))}${btn('课时对账 ›','sub:对账','link')}</div>`)+
-    `<div class="g2" style="margin-bottom:13px">${btn(ico('check')+' '+'完成训练','train','primary',!readable||quickBusy)}${btn(ico('racket')+' 日常打球','casual','secondary',!readable||quickBusy)}</div>`+
     grid2(card(metric('本月运动天数',Life.dayTypes(monthRows).size,'天')+cap('培训 '+monthRows.filter(r=>r.type==='training').length+' 次 · 日常 '+monthRows.filter(r=>r.type==='casual').length+' 次')),
       card(metric('本月羽球开销',money(gross-refunds))+btn('查看消费分析 →','tab:开销','link')))+
     homeCalendar(now, activities)+
@@ -78,13 +77,13 @@ function homeCalendar(today, rows){
     <button type="button" class="plain" data-a="homeNext" aria-label="下个月"${displayMonth>=currentMonth?' disabled':''}>›</button>
     </div>${calendarGrid(displayMonth,Life.dayTypes(rows),today,'date',today)}
     <div class="row">${legend}${displayMonth!==currentMonth?btn('回到本月','homeToday','link'):''}</div>
-    <div class="tiny">点选日期查看记录或补记</div>`);
+    <div class="tiny">点选日期查看记录</div>`);
 }
 function calendar(){
   const rows=activityRows().filter(r=>r.date.startsWith(month)), flags=Life.dayTypes(rows);
   return card(`<div class="row" style="margin-bottom:18px">${btn('‹','prev')}<h2>${monthLabel(month)}</h2>${btn('›','next')}</div>${calendarGrid(month,flags,day,'day')}${legend}`)+
     card(`<div class="g3"><div>${metric('运动天数',flags.size,'天')}</div><div>${metric('培训',rows.filter(x=>x.type==='training').length,'次')}</div><div>${metric('日常',rows.filter(x=>x.type==='casual').length,'次')}</div></div>`)+
-    card(`<div class="row"><h2>${Number(month.slice(5))}月${Number(day.slice(8))}日</h2>${btn('+ 补记','activity','link')}</div>${rows.filter(x=>x.date===day).map(r=>item('racket',titleFor(r),r.date,'›',action('activityEdit',r.id))).join('')||cap('当天暂无运动记录')}`);
+    card(`<div class="row"><h2>${Number(month.slice(5))}月${Number(day.slice(8))}日</h2></div>${rows.filter(x=>x.date===day).map(r=>item('racket',titleFor(r),r.date,'›',action('activityEdit',r.id))).join('')||cap('当天暂无运动记录')}`);
 }
 function annualHeat(){
   const y=month.slice(0,4), now=L.today(), rows=activityRows().filter(r=>r.date.startsWith(y));
@@ -109,9 +108,9 @@ function recon(withBack=false){
     card('<h2>历史对账</h2>'+(rows.map(r=>item('clipboard',r.date,r.reason||r.note||'余额核对',r.before+' → '+r.confirmed,action('reconDetail',r.id))).join('')||cap('暂无对账记录')));
 }
 function sport(){
-  return head('运动',btn('+','activity','secondary'))+seg(['日历','热力图','课时流水','对账'],mode,'mode')+
+  return head('运动')+seg(['日历','热力图','课时流水','对账'],mode,'mode')+
     (mode==='日历'?calendar():mode==='热力图'?annualHeat():mode==='对账'?recon():
-      card(cap('当前剩余课时')+`<div class="big blue">${balance()} 节</div><div class="g2">${btn('补记课程','lesson','secondary')}${btn('购买课时','purchase','primary')}</div>`)+
+      card(cap('当前剩余课时')+`<div class="big blue">${balance()} 节</div><div class="g2">${btn('购买课时','purchase','primary')}</div>`)+
       card('<h2>课时明细</h2>'+ledger().map(r=>{
         const delta=L.delta(r,L.opening(state))/100;
         return item('ticket',L.kinds[r.kind],r.date+(r.note?' · '+r.note:''),(delta>0?'+':'')+delta+'节',action('lessonEdit',r.id));
@@ -194,8 +193,7 @@ function gearAnalytics(row){
   return card('<h2>球拍使用分析</h2>'+grid2(value('累计使用',data.activities.length+' 次'),value('本月使用',data.month+' 次'))+
     grid2(value('累计已记时长',data.minutes===null?'未知':data.minutes+' 分钟'),value('最近一次使用',data.activities[0]?.date??'暂无'))+
     grid2(value('已知净投入',fmt(data.total)),value('单次已知投入',fmt(data.average)))+
-    cap('成本记录覆盖 '+data.coverage+' 项 · 累计维护 '+fmt(data.maintenance))+
-    (SmartActivityUI.available()?btn('关联运动','usageEdit','secondary wide')+btn('设置默认球拍','racketDefault','secondary wide'):cap('云端运动装备关联待升级'))) +
+    cap('成本记录覆盖 '+data.coverage+' 项 · 累计维护 '+fmt(data.maintenance))) +
     card('<h2>球线分析</h2>'+
       (data.current?grid2(value('当前使用天数',data.current.days+' 天'),value('当前使用次数',data.current.uses+' 次')):cap('暂无使用中的球线'))+
       (history||cap('暂无穿线历史'))+comparisons+(history?cap('评价为用户主观感受。'): ''));
@@ -302,16 +300,11 @@ function handle(event){
     case 'day':day=id;render();return LifeUI.dayDetails(id);
     case 'date':return LifeUI.dayDetails(id);
     case 'exclude':exclude=target.checked;break;
-    case 'train':return quickRecord(true);
-    case 'casual':return quickRecord(false);
-    case 'undo':return undoQuick();
-    case 'activity':return LifeUI.activityEditor(null,day);
     case 'activityEdit':{
       const row=activityRows().find(r=>r.id===id);
       if(row)return LifeUI.motionEditor(row.date,row.type==='training'?row.kind:'casual',row);
       return;
     }
-    case 'lesson':return recordEditor('lesson',null,false,day);
     case 'lessonEdit':if(record())return recordEditor(record().kind,record());return;
     case 'opening':return recordEditor('opening',state.records.find(r=>r.kind==='opening'),true);
     case 'purchase':return recordEditor('purchase');
@@ -335,8 +328,6 @@ function handle(event){
     }
     case 'gearOpen':gearId=id;sub='装备详情';reset=true;break;
     case 'gearNew':return LifeUI.equipmentEditor();
-    case 'usageEdit':if(SmartActivityUI.available())return SmartActivityUI.usageEditor(gearId);return;
-    case 'racketDefault':if(SmartActivityUI.available())return SmartActivityUI.defaultEditor();return;
     case 'ratingEdit':if(SmartActivityUI.available())return SmartActivityUI.ratingEditor(id);return;
     case 'gearEdit':return LifeUI.equipmentEditor(gear().find(r=>r.id===id));
     case 'stringNew':return LifeUI.stringEditor(gear().find(r=>r.id===gearId));

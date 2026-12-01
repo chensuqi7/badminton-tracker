@@ -54,19 +54,6 @@ const LifeUI = (() => {
     control.className='delete-record';
     container.append(control);
   }
-  function activityEditor(row,selected=L.today()){
-    const target=promptEditor(row?'编辑日常打球':'补记日常打球');
-    dateField(row?.date??selected);
-    noteField(row?.note);
-    expenseFields(row,'打球费用');
-    if(row)removeEntry(target,'activities',row);
-    submit(async form=>{
-      const {next,id}=resolveExpense(state,row,form,'打球费用','日常打球');
-      let draft=Life.change(next,'activities',{id:row?.id,date:form.date,minutes:row?.minutes??null,place:row?.place??'',note:form.note,expenseId:id});
-      if(!row)draft=SmartActivityUI.applyDefault(draft,draft.activities.at(-1));
-      await save(draft,'日常打球已保存');
-    });
-  }
   function equipmentEditor(row){
     const target=promptEditor(row?'编辑装备':'新增装备');
     field('装备类型','type',row?.type??'racket',{options:choice(Life.types)});
@@ -151,7 +138,7 @@ const LifeUI = (() => {
       :state.records.find(x=>x.id===row.ledgerId));
     if(row&&!original)throw Error('运动记录已更新，请重新打开。');
     const accountId=cloud?.status().account?.id;
-    const target=promptEditor(row?'编辑运动记录':kind==='casual'?'补记打球':'补记培训');
+    const target=promptEditor('编辑运动记录');
     dateField(original?.date??date);
     const type=field('运动类型','kind',kind,{options:[
       ['lesson','培训 · 正常上课'],['makeup','培训 · 补课'],['gift','培训 · 赠送训练'],['casual','日常打球']
@@ -231,15 +218,11 @@ const LifeUI = (() => {
           targetType:daily?'activities':'records',targetId:savedId
         });
       }
-      if(!original){
-        const activity=daily?next.activities.at(-1):next.records.at(-1);
-        next=SmartActivityUI.applyDefault(next,daily?activity:{...activity,ledgerId:activity.id});
-      }
       await save(next,'运动记录已保存');
     });
   }
   function dayDetails(date){
-    const sheet=$('day-sheet'), body=$('day-sheet-body'), actions=$('day-sheet-actions');
+    const sheet=$('day-sheet'), body=$('day-sheet-body');
     const [year,month,dayOfMonth]=date.split('-').map(Number);
     const weekday=new Intl.DateTimeFormat('zh-CN',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
     $('day-sheet-date').textContent=`${year}年${month}月 · ${weekday}`;
@@ -285,12 +268,6 @@ const LifeUI = (() => {
       }
       body.append(list);
     }
-    actions.replaceChildren();
-    for(const [label,kind] of [['补记培训','lesson'],['补记打球','casual']]){
-      const action=button(label,()=>open(kind));
-      action.prepend(svgIcon('plus'));
-      actions.append(action);
-    }
     if(!sheet.open)sheet.showModal();
     body.scrollTop=0;
   }
@@ -306,5 +283,5 @@ const LifeUI = (() => {
     group.append(...controls);
     return group;
   }
-  return {segmented,dayDetails,motionEditor,activityEditor,equipmentEditor,stringEditor,reconcile};
+  return {segmented,dayDetails,motionEditor,equipmentEditor,stringEditor,reconcile};
 })();

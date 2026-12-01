@@ -132,7 +132,7 @@ function recordEditor(kind,r,onlyOpening=false,selected=L.today()){
   }
   const target=promptEditor(r?'编辑课时流水':onlyOpening?'期初余额校准':kind==='purchase'?'购买课时':'新增课时流水');
   field('日期','date',r?.date??selected,{type:'date',required:''});
-  const available=onlyOpening?[['opening',L.kinds.opening]]:Object.entries(L.kinds).filter(([k])=>k!=='opening');
+  const available=onlyOpening?[['opening',L.kinds.opening]]:Object.entries(L.kinds).filter(([k])=>k!=='opening'&&(r||!L.training({kind:k})));
   const type=field('类型','kind',kind,{options:available});
   const qty=field('课时数量','qty',r?.qty??(onlyOpening?L.opening(state)/100:1),{...numeric,step:'.01',max:'1000000'});
   const bonus=field('赠送课时','bonus',r?.bonus??0,{...numeric,step:'.01',min:'0',max:'1000000'});
@@ -158,10 +158,6 @@ function recordEditor(kind,r,onlyOpening=false,selected=L.today()){
     if(r?.kind==='purchase'&&!purchase&&!confirm('变更类型后会移除关联打球费用，确认继续？'))throw Error('已取消变更。');
     if(L.training(draft)&&state.records.some(x=>x.id!==r?.id&&L.training(x)&&x.date===draft.date)&&!confirm('当天已有训练流水，确认继续登记？'))throw Error('已取消登记。');
     let next=L.change(state,'records',r?.id,draft);
-    if(!r&&L.training(draft)){
-      const activity=next.records.at(-1);
-      next=SmartActivityUI.applyDefault(next,{...activity,ledgerId:activity.id});
-    }
     await persist(next,'课时流水已保存');
   });
 }
@@ -192,9 +188,6 @@ function expenseEditor(r){
   field('来源','source',r?.source??'manual',{options:[['manual','普通支出'],['historical-training','历史培训补录']]});
   target.append(node('p','历史培训补录归入打球费用，课时余额保持原样。','hint'));
   const linked=r&&Life.collections.some(name=>Life.all(state,name).some(x=>x.expenseId===r.id));
-  if(WechatBill.imported(r)&&!linked){
-    checkboxField(target,'同时记录为日常打球','casual');
-  }
   if(r){
     if(linked)target.append(node('p','这笔消费已有业务关联。请在对应业务中解除关联后删除。','hint'));
     else remove(target,'expenses',r,'确认删除这笔消费？');
@@ -204,7 +197,7 @@ function expenseEditor(r){
     const next=L.change(state,'expenses',r?.id,{date:form.date,category,
       item:form.item.trim(),cents:cents(form.amount),note:form.note.trim(),source:form.source,businessId:null,
       ...(r?.refundCents===undefined?{}:{refundCents:r.refundCents,refundDate:r.refundDate})});
-    return persist(form.casual?linkWechatActivity(next,r.id):next,'消费已保存');
+    return persist(next,'消费已保存');
   });
 }
 function checkboxField(target,text,name){
@@ -586,49 +579,6 @@ $('import-file').onchange=async event=>{
   finally{event.target.value=''}
 };
 $('close').onclick=()=>$('editor').close();
-function expireQuickNotice(){
-  const notice=quickNotice;
-  if(!notice)return;
-  setTimeout(()=>{if(quickNotice===notice&&!quickBusy){quickNotice=null;render()}},6500);
-}
-async function quickRecord(training){
-  if(quickBusy||!readable)return;
-  const date=L.today(), balance=L.balance(state);
-  const count=training?state.records.filter(row=>row.date===date&&L.training(row)).length
-    :Life.all(state,'activities').filter(row=>row.date===date).length;
-  if(count&&!confirm(training?'今日已登记 '+count+' 次训练。再扣 1 节课时？':'今日已登记 '+count+' 次打球。确认再记一次？'))return;
-  if(training&&balance<1&&!confirm('这次登记将产生超课，继续吗？'))return;
-  quickBusy=true;quickNotice={date,message:'正在保存…'};render();
-  const actor=cloud.status().account?.id;
-  try{
-    const collection=training?'records':'activities';
-    let next=training?L.change(state,collection,null,{date,kind:'lesson',qty:1,bonus:0,offset:0,cents:null,note:''})
-      :Life.change(state,collection,{date,place:'',minutes:null,note:'',expenseId:null});
-    const activity=next[collection].at(-1);
-    next=SmartActivityUI.applyDefault(next,training?{...activity,ledgerId:activity.id}:activity);
-    await persist(next,'');
-    if(actor!==cloud.status().account?.id)return;
-    lastQuick={collection,id:next[collection].at(-1).id};
-    quickNotice={date,message:training?'训练已记录 · 已扣 1 节 · 剩余 '+L.balance(next)+' 节'
-      :'打球已记录 · 今日 '+(count+1)+' 次 · 不扣课时'};
-  }catch(error){if(actor===cloud.status().account?.id)quickNotice={date,message:'未能保存：'+error.message,error:true}}
-  finally{quickBusy=false;render();expireQuickNotice()}
-}
-async function undoQuick(){
-  if(quickBusy||!lastQuick)return;
-  const {collection,id}=lastQuick, training=collection==='records', date=L.today(), actor=cloud.status().account?.id;
-  quickBusy=true;render();
-  try{
-    let next=training?L.change(state,collection,id,null):Life.remove(state,collection,id);
-    const activity=next[collection].at(-1);
-    next=SmartActivityUI.applyDefault(next,training?{...activity,ledgerId:activity.id}:activity);
-    await persist(next,'');
-    if(actor!==cloud.status().account?.id)return;
-    lastQuick=null;
-    quickNotice={date,message:training?'已撤销记课 · 剩余 '+L.balance(next)+' 节':'已撤销这次打球'};
-  }catch(error){if(actor===cloud.status().account?.id)quickNotice={date,message:'未能撤销：'+error.message,error:true}}
-  finally{quickBusy=false;render();expireQuickNotice()}
-};
 window.addEventListener('storage',event=>{if(event.key===L.key){read();render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){read();render()}});
 let lastDate=L.today();
