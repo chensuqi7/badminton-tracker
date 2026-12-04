@@ -134,7 +134,8 @@ function spending(){
     return L.day(new Date(year,period==='年度'?i:selected-6+i,1,12)).slice(0,7);
   });
   const series=months.map(m=>included.filter(r=>r.date.startsWith(m)).reduce((n,r)=>n+r.cents,0)), maximum=Math.max(...series,1);
-  return head('开销',btn('+','expense','secondary'))+seg(['月度','年度','账单'],period,'period')+
+  return head('开销',btn('+','expense','secondary'))+
+    card(item('clipboard','球费结算助手','微信接龙 · 极速计算','›','aa'))+seg(['月度','年度','账单'],period,'period')+
     `<div class="row" style="margin-bottom:12px">${btn('‹','prev')}<strong>${period==='年度'?key+'年':monthLabel(month)}</strong>${btn('›','next')}</div>`+
     (period==='账单'?card('<h2>消费明细</h2>'+expenseList([...rows,...refunds])):
     card(`<div class="row">${cap(period==='年度'?'年度实际支出':'本月实际支出')}<span class="pill">${rows.length} 笔</span></div><div class="money blue">${money(total)}</div><div class="line"></div>${grid2(metric('培训购课',money(tuition)),metric('其他支出',money(total-tuition)))}${refunds.length?cap('退款 '+money(-refunds.reduce((n,r)=>n+r.cents,0))+' · 净支出 '+money(total+refunds.reduce((n,r)=>n+r.cents,0))):''}<label class="muted expense-exclude"><input type="checkbox" data-a="exclude"${exclude?' checked':''}> 不包含一次性培训购课</label>`)+
@@ -237,6 +238,7 @@ function handle(event){
     case 'lessonEdit':if(record())return recordEditor(record().kind,record());return;
     case 'opening':return recordEditor('opening',state.records.find(r=>r.kind==='opening'),true);
     case 'purchase':return recordEditor('purchase');
+    case 'aa':return BadmintonAAUI.open();
     case 'expense':return expenseEditor();
     case 'wechatImport':return wechatImportEditor();
     case 'expenseEdit':if(payment())return L.isPurchaseExpense(payment())?recordEditor('purchase',state.records.find(r=>r.id===payment().businessId)):expenseEditor(payment());return;
@@ -274,6 +276,6 @@ function handle(event){
 }
 document.getElementById('prototype').addEventListener('click',handle);
 function goLedger(){tab='运动';mode='课时流水';sub='';render();window.scrollTo(0,0)}
-function clearPrivateView(){if(sub==='装备详情')sub='球包';gearId=null}
+function clearPrivateView(){BadmintonAAUI.clear();if(sub==='装备详情')sub='球包';gearId=null}
 return {render,goLedger,clearPrivateView,iconPath:name=>icons[name==='backup'?'download':name==='expenses'?'wallet':name]||icons.more};
 })();

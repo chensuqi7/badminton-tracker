@@ -1,0 +1,134 @@
+.aa-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(100%, 520px);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--bg);
+}
+.aa-dialog::backdrop { background: #18333e66; }
+.aa-dialog .aa-sheet {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100%;
+  max-height: 100dvh;
+  overflow: auto;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-radius: 0;
+}
+.aa-sheet [hidden] { display: none !important; }
+.aa-heading { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; margin-bottom: 12px; }
+.aa-heading h2 { font-size: 19px; }
+.aa-heading button { font-size: 22px; }
+.aa-screen { display: none; min-width: 0; }
+.aa-sheet[data-screen=home] [data-panel=home],
+.aa-sheet[data-screen=import] [data-panel=home],
+.aa-sheet[data-screen=import] [data-panel=import],
+.aa-sheet[data-screen=roster] [data-panel=roster],
+.aa-sheet[data-screen=courts] [data-panel=courts],
+.aa-sheet[data-screen=shuttles] [data-panel=shuttles],
+.aa-sheet[data-screen=rules] [data-panel=rules] { display: grid; gap: 12px; }
+.aa-sheet .card { padding: 14px; margin: 0; }
+.aa-sheet .aa-menu { padding: 0 12px; }
+.aa-sheet .aa-entry, .aa-menu-row {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  color: var(--ink);
+  width: 100%;
+}
+.aa-sheet .aa-entry { grid-template-columns: 28px minmax(0, 1fr) 18px; }
+.aa-entry small { display: block; color: var(--muted); }
+.aa-menu-row { grid-template-columns: 21px auto minmax(0, 1fr) 15px; background: transparent; padding: 10px 0; }
+.aa-menu-row + .aa-menu-row { border-top: 1px solid var(--line); }
+.aa-menu-row span { text-align: right; overflow-wrap: anywhere; font-size: 13px; }
+.aa-sheet .icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.aa-entry > .icon:first-child, .aa-menu-row > .icon:first-child { color: var(--green); }
+.aa-sheet[data-screen=import] [data-panel=home] { opacity: .42; pointer-events: none; }
+.aa-sheet .aa-import-panel {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  width: min(100%, 520px);
+  margin: auto;
+  padding: 20px 16px max(16px, env(safe-area-inset-bottom));
+  max-height: 85dvh;
+  overflow: auto;
+  background: white;
+  border-radius: 25px 25px 0 0;
+  box-shadow: 0 -12px 40px #17333e30;
+}
+.aa-import-panel textarea {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid #d6e4e6;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.55;
+  resize: none;
+}
+.aa-import-panel textarea::placeholder { color: var(--muted); }
+.aa-import-panel textarea:focus {
+  border-color: var(--blue);
+  outline: 2px solid #0087b526;
+  outline-offset: 1px;
+}
+.aa-mode, .aa-steps, .aa-discounts, .aa-rates, .aa-totals, .aa-roster-count, .aa-companions, .aa-count { display: grid; gap: 8px; }
+.aa-mode, .aa-rates, .aa-totals, .aa-companions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.aa-discounts { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.aa-steps, .aa-roster-count { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.aa-count { grid-template-columns: 44px minmax(0,1fr) 44px; align-items: end; }
+.aa-steps .secondary { padding: 4px; border-radius: 0; background: transparent; font-size: 12px; }
+.aa-sheet[data-screen=courts] .aa-steps [data-aa=show-courts],
+.aa-sheet[data-screen=shuttles] .aa-steps [data-aa=show-shuttles],
+.aa-sheet[data-screen=rules] .aa-steps [data-aa=show-rules] { color: var(--blue); box-shadow: inset 0 -2px var(--blue); }
+.aa-discounts button { padding-inline: 3px; }
+.aa-discounts button[aria-pressed=true] { background: var(--green); color: white; }
+.aa-rates { margin: 10px 0; }
+.aa-rates > div { padding: 8px; border-radius: 12px; background: #e6f5fa; }
+.aa-rates > .green { background: #e8f6ef; }
+.aa-totals { border-top: 1px solid var(--line); padding-top: 10px; }
+.aa-totals strong, .aa-roster-count strong { display: block; font-size: 21px; }
+.aa-total { font-size: clamp(22px, 7vw, 34px); overflow-wrap: anywhere; }
+.aa-roster-count > span { text-align: center; }
+.aa-fields { display: grid; gap: 8px; min-width: 0; }
+.aa-sheet label { display: block; min-width: 0; }
+.aa-sheet input:not([type=checkbox]), .aa-sheet textarea, .aa-sheet select { width: 100%; min-width: 0; font-size: 16px; }
+.aa-sheet input, .aa-sheet select, .aa-sheet button { min-height: 44px; }
+.aa-sheet input[type=checkbox] { min-height: 0; }
+.aa-sheet output, .aa-sheet #aa-review-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.aa-sheet output:empty, .aa-sheet #aa-review-note:empty, .aa-sheet #aa-parse-note:empty, .aa-sheet #aa-status:empty { display: none; }
+.aa-sheet button:disabled { opacity: .55; }
+.aa-sheet .aa-group { padding: 10px 12px; }
+.aa-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.aa-group-toggle { background: none; color: var(--ink); padding: 0; text-align: left; overflow-wrap: anywhere; }
+.aa-group-toggle strong, .aa-group-toggle output { display: block; }
+.aa-group-toggle output { color: var(--muted); font-size: 13px; }
+.aa-group-side { display: grid; justify-items: end; }
+.aa-group-side > span { font-size: 12px; }
+.aa-group .aa-count { grid-template-columns: 44px 42px 44px; gap: 1px; }
+.aa-group .aa-count label { font-size: 0; margin: 0; }
+.aa-group .aa-count input { padding: 0; border: 0; margin: 0; background: transparent; text-align: center; appearance: textfield; }
+.aa-group .aa-count input::-webkit-inner-spin-button { appearance: none; }
+.aa-group .aa-count button { padding: 0; background: transparent; color: var(--ink); }
+.aa-group-rates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.aa-group-rates button { display: flex; align-items: center; justify-content: space-between; gap: 4px; border-radius: 12px; padding: 4px 9px; background: #e6f5fa; font-size: 13px; }
+.aa-group-rates button.green { background: #e8f6ef; }
+.aa-group-editor { border-top: 1px solid var(--line); padding-top: 8px; }
+
+.aa-sheet #aa-confirm-hint:empty { display: none; }
+
+.aa-sheet #aa-result { display: block; white-space: normal; }
+.aa-sheet #aa-result:not(:has(.aa-totals)), .aa-sheet #aa-final-result:not(:has(.aa-totals)) { white-space: pre-line; }
+.aa-result-groups { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }
+.aa-result-groups summary { min-height: 44px; padding-block: 9px; cursor: pointer; color: var(--blue); }
+.aa-result-groups p { overflow-wrap: anywhere; }
