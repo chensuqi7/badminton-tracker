@@ -501,4 +501,48 @@ let lastDate=L.today();
 setInterval(()=>{const now=L.today();if(lastDate!==now){lastDate=now;render()}},30000);
 read();render();
 cloud?.init();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+if ('serviceWorker' in navigator) {
+  const workers = navigator.serviceWorker;
+  let controller = workers.controller;
+  let pendingUpdate = false;
+  let reloading = false;
+  const reload = () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  };
+  const prompt = button('新版已就绪 · 点击刷新', () => {
+    if (quickBusy || document.querySelector('dialog[open]')) return;
+    if (!BadmintonAAUI.hasDraft() || confirm('刷新会清除本场未保存的结算，确定现在刷新？')) reload();
+  });
+  prompt.className = 'toast app-update';
+  prompt.hidden = true;
+  document.body.append(prompt);
+  function applyUpdate() {
+    if (!pendingUpdate || document.hidden || !navigator.onLine) return;
+    if (quickBusy || document.querySelector('dialog[open]')) return;
+    if (BadmintonAAUI.hasDraft()) {
+      prompt.hidden = false;
+      return;
+    }
+    reload();
+  }
+  workers.addEventListener('controllerchange', () => {
+    const previous = controller;
+    controller = workers.controller;
+    if (previous && controller && previous !== controller) pendingUpdate = true;
+    applyUpdate();
+  });
+  const registration = workers.register('./sw.js', { updateViaCache: 'none' });
+  function checkUpdate() {
+    applyUpdate();
+    if (!document.hidden && navigator.onLine) {
+      registration.then(worker => worker.update()).catch(console.warn);
+    }
+  }
+  window.addEventListener('online', checkUpdate);
+  document.addEventListener('visibilitychange', checkUpdate);
+  document.addEventListener('close', applyUpdate, true);
+  setInterval(applyUpdate, 1000);
+  checkUpdate();
+}

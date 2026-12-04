@@ -37,6 +37,7 @@ const BadmintonAAUI = (() => {
     if (!input.validity.valid) throw Error('请检查数量或时长');
     return Number(input.value);
   };
+  let dirty = false;
   let confirmed = false;
   let unresolved = false;
   let lastText = '';
@@ -214,6 +215,7 @@ const BadmintonAAUI = (() => {
   }
 
   function reset() {
+    dirty = false;
     content.replaceChildren();
     confirmed = false;
     unresolved = false;
@@ -276,6 +278,7 @@ const BadmintonAAUI = (() => {
   }
 
   content.addEventListener('input', event => {
+    dirty = true;
     const row = event.target.closest('.aa-group');
     if (row) {
       confirmed = false;
@@ -288,6 +291,7 @@ const BadmintonAAUI = (() => {
     const target = event.target.closest('[data-aa]');
     if (!target) return;
     const action = target.dataset.aa;
+    if (/^(parse|review|group|court|shuttle|remove|guest-minus|guest-plus|minus|plus|discount-\d+|mode-\w+)$/.test(action)) dirty = true;
     const q = selector => content.querySelector(selector);
     const status = q('#aa-status');
     try {
@@ -383,5 +387,5 @@ const BadmintonAAUI = (() => {
       status.textContent = error.message;
     }
   });
-  return { open, clear: () => { if (dialog.open) dialog.close(); reset(); } };
+  return { open, hasDraft: () => dirty, clear: () => { if (dialog.open) dialog.close(); reset(); } };
 })();
